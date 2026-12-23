@@ -238,3 +238,20 @@ class TestSearchHelpers:
         assert paginate(2, 10).offset == 10
         assert paginate(1, 9999).size == 100
         assert paginate(1, 0).size == 25
+
+
+def test_a_recurated_variant_serves_the_current_interpretation() -> None:
+    """Neither a retracted row nor a superseded one may win on insertion order."""
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    cols = [c.strip() for c in q._EREPO_COLS.split(",")]
+    conn.execute(f"CREATE TABLE erepo ({', '.join(cols)})")
+    for retracted, published in ((1, "2026-05-01"), (0, "2025-02-25"), (0, "2026-04-29")):
+        conn.execute(
+            "INSERT INTO erepo (caid, clinvar_variation_id, retracted, published_date) "
+            "VALUES ('CA1', '7', ?, ?)",
+            (retracted, published),
+        )
+    for row in (q.erepo_by_caid(conn, "CA1"), q.erepo_by_clinvar_id(conn, "7")):
+        assert row is not None
+        assert (row["retracted"], row["published_date"]) == (0, "2026-04-29")

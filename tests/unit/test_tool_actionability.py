@@ -72,6 +72,35 @@ class TestGetGeneActionability:
         # minimal carries no per-record bodies, so no live SEPIO fetch is made.
         assert not route.called
 
+    @respx.mock
+    async def test_include_detail_skips_a_context_the_curation_lacks(
+        self, tool_mcp: FastMCP, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Some curations exist in one context only (ClinGen AC1018 has no Adult document and
+        # upstream answers 500 for it). That must not fail the snapshot rows with it.
+        from clingen_link.services.actionability_service import ActionabilityService
+
+        original = ActionabilityService.for_gene
+
+        async def without_adult(self: ActionabilityService, *args: object, **kwargs: object):  # type: ignore[no-untyped-def]
+            models = await original(self, *args, **kwargs)  # type: ignore[arg-type]
+            return [
+                m.model_copy(update={"adult_sepio_iri": None, "pediatric_sepio_iri": "iri"})
+                for m in models
+            ]
+
+        monkeypatch.setattr(ActionabilityService, "for_gene", without_adult)
+        route = respx.get(f"{ACTION_TEST_BASE}/Adult/api/sepio/doc/AC1034").mock(
+            return_value=httpx.Response(500)
+        )
+        payload = await _call(
+            tool_mcp, "get_gene_actionability", {"gene_symbol": "SCN1A", "include_detail": True}
+        )
+        assert payload["success"] is True
+        assert payload["results"][0]["doc_id"] == "AC1034"
+        assert "sepio_detail" not in payload["results"][0]
+        assert not route.called
+
     async def test_resolvable_gene_no_curation_is_success_zero(self, tool_mcp: FastMCP) -> None:
         # M5: AARS1 resolves but has no actionability curation → success+0, not not_found.
         payload = await _call(tool_mcp, "get_gene_actionability", {"gene_symbol": "AARS1"})
