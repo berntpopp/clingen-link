@@ -276,9 +276,13 @@ def erepo_for_gene(
     )
 
 
+# A re-curated variant has several rows: serve the current one, never a retracted or superseded one.
+_EREPO_CURRENT = "ORDER BY retracted, published_date DESC, rowid LIMIT 1"
+
+
 def erepo_by_caid(conn: sqlite3.Connection, caid: str) -> dict[str, Any] | None:
     """Return the single ERepo interpretation for an Allele Registry id, or None."""
-    sql = f"SELECT {_EREPO_COLS} FROM erepo WHERE caid = ? LIMIT 1"  # noqa: S608 - fixed cols
+    sql = f"SELECT {_EREPO_COLS} FROM erepo WHERE caid = ? {_EREPO_CURRENT}"  # noqa: S608 - fixed cols
     rows = _rows(conn, sql, (caid,))
     return _decode(rows[0], _EREPO_JSON) if rows else None
 
@@ -287,7 +291,7 @@ def erepo_by_clinvar_id(
     conn: sqlite3.Connection, clinvar_variation_id: str
 ) -> dict[str, Any] | None:
     """Return the single ERepo interpretation for a ClinVar VariationID, or None."""
-    sql = f"SELECT {_EREPO_COLS} FROM erepo WHERE clinvar_variation_id = ? LIMIT 1"  # noqa: S608
+    sql = f"SELECT {_EREPO_COLS} FROM erepo WHERE clinvar_variation_id = ? {_EREPO_CURRENT}"  # noqa: S608
     rows = _rows(conn, sql, (clinvar_variation_id,))
     return _decode(rows[0], _EREPO_JSON) if rows else None
 

@@ -114,6 +114,12 @@ def register_actionability_tools(
             # would contradict the mode the caller asked for.
             if include_detail and response_mode != "minimal":
                 for model, record in zip(models, records, strict=True):
+                    # Some curations exist in one context only; upstream answers 5xx for the
+                    # other, which would fail the whole call over a document that is not there.
+                    adult, pediatric = model.adult_sepio_iri, model.pediatric_sepio_iri
+                    wanted, other = (adult, pediatric) if context == "Adult" else (pediatric, adult)
+                    if wanted is None and other is not None:
+                        continue
                     # The live SEPIO document is raw upstream JSON with nested external
                     # prose; fence the whole blob as one opaque untrusted_text object
                     # (typed + size-bounded) rather than passing the raw payload through.

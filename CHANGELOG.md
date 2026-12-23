@@ -2,6 +2,17 @@
 
 All notable changes to clingen-link are documented here.
 
+## [5.0.5] - 2026-12-23
+
+### Fixed
+
+- `get_gene_actionability` with `include_detail=true` skips the SEPIO document of a curation that does not exist in the requested context; it used to fail the whole call (e.g. GJB2, ATP7A).
+- Variants with several ERepo interpretations are served the current, non-retracted one instead of the first inserted.
+
+### Changed
+
+- Adopt `genefoundry-core` v0.2.1, refresh the dependency lock, and bump codeql-action to v4.39.7.
+
 ## [5.0.3] - 2026-12-03
 
 ### Fixed
