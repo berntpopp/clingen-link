@@ -28,9 +28,8 @@ RUNTIME_CAPABLE_RELEASE_BUILDER = (
     "berntpopp/genefoundry-router/.github/workflows/_container-release.yml"
 )
 RUNTIME_CAPABLE_CI_BUILDER = "berntpopp/genefoundry-router/.github/workflows/_container-ci.yml"
-# The physical Docker volume the deployed stack uses today. Compose derives it from the
-# project name plus the logical key, so the default below must stay byte-identical.
-CURRENT_REFERENCE_VOLUME = "clingen-link-npm_clingen_reference"
+# The physical Docker volume the deployed stack uses in production (Deploy Contract v1, C5).
+CURRENT_REFERENCE_VOLUME = "clingen_reference-data-clingen-9a97518362a6acda"
 
 
 class _ComposeLoader(yaml.SafeLoader):
@@ -330,14 +329,13 @@ def test_release_compose_files_never_declare_user() -> None:
 def test_npm_overlay_reference_volume_is_selectable_and_defaults_to_the_live_volume() -> None:
     """The controller prepares a *candidate* volume, verifies it, then switches to it.
 
-    That is only possible if the physical volume name is a variable. The default must stay
-    the name Compose derives on its own (`<project>_<logical key>`), so an operator who sets
-    nothing keeps the exact volume the service already serves from.
+    Per Deploy Contract v1 (C2/C5), the project name is `clingen-link` and the physical
+    volume name defaults to the live production volume under `GF_DATA_VOLUME`.
     """
     npm = _compose("docker-compose.npm.yml")
+    assert npm["name"] == "clingen-link"
     volume = npm["volumes"]["clingen_reference"]
-    assert volume["name"] == f"${{CLINGEN_REFERENCE_VOLUME:-{CURRENT_REFERENCE_VOLUME}}}"
-    assert f"{npm['name']}_clingen_reference" == CURRENT_REFERENCE_VOLUME
+    assert volume["name"] == f"${{GF_DATA_VOLUME:-{CURRENT_REFERENCE_VOLUME}}}"
     for service in npm["services"].values():
         sources = {mount.get("source") for mount in service.get("volumes", [])}
         assert "clingen_reference" in sources or sources == {

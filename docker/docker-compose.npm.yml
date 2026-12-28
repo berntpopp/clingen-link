@@ -1,4 +1,4 @@
-name: clingen-link-npm
+name: clingen-link
 
 # Nginx Proxy Manager deployment. This overlay is deployed as a SINGLE, self-contained
 # compose file (the GeneFoundry -link fleet standard): it is NOT layered over
@@ -11,7 +11,7 @@ name: clingen-link-npm
 
 services:
   clingen_data_init:
-    image: "${CLINGEN_LINK_IMAGE:?set an attested image@sha256 digest}"
+    image: "${GF_IMAGE:-${CLINGEN_LINK_IMAGE}}"
     pull_policy: missing
     command: ["clingen-link", "materialize-data"]
     environment:
@@ -59,14 +59,14 @@ services:
         max-file: "3"
 
   clingen_link:
-    image: "${CLINGEN_LINK_IMAGE:?set an attested image@sha256 digest}"
+    image: "${GF_IMAGE:-${CLINGEN_LINK_IMAGE}}"
     pull_policy: missing
     # NPM resolves its upstream by container name (`proxy_pass http://clingen-link-npm:8000`),
     # so it must be pinned. Without it Compose auto-names the container
     # `clingen-link-npm-clingen_link-1`, nginx cannot resolve the upstream, and
     # clingen-link.genefoundry.org goes down. An unresolvable upstream also makes
     # `nginx -s reload` fail, which blocks NPM config changes for every other site.
-    container_name: clingen-link-npm
+    container_name: clingen-link
     depends_on:
       clingen_data_init:
         condition: service_completed_successfully
@@ -127,7 +127,6 @@ services:
       - ALL
     init: true
     networks:
-      - clingen_link_internal_net
       - npm_proxy_network
     deploy:
       resources:
@@ -142,17 +141,12 @@ services:
         max-file: "5"
 
 networks:
-  clingen_link_internal_net:
-    driver: bridge
-    name: clingen_link_internal_net
   npm_proxy_network:
     external: true
     name: "${NPM_SHARED_NETWORK_NAME:-npm_default}"
 
 volumes:
-  # The PHYSICAL volume name is selectable so the fleet controller can prepare a
-  # *candidate* volume, verify it, and switch to it in one reviewed step
-  # (strato_v6_docker_npm `scripts/utils/remote_activation.py`). The default is the exact
-  # volume this project already uses, so leaving the variable unset is a no-op.
+  # Deploy Contract v1 (C5): explicit volume name pinned to the live production volume
+  # by default, overridable via GF_DATA_VOLUME for staged candidate activation.
   clingen_reference:
-    name: "${CLINGEN_REFERENCE_VOLUME:-clingen-link-npm_clingen_reference}"
+    name: "${GF_DATA_VOLUME:-clingen_reference-data-clingen-9a97518362a6acda}"

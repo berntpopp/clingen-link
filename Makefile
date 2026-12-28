@@ -147,4 +147,4 @@ docker-prod-config: ## Render production Compose configuration
 	$(DOCKER_COMPOSE) --env-file .env.docker.example -f docker/docker-compose.yml -f docker/docker-compose.prod.yml config
 
 docker-npm-config: ## Render NPM Compose configuration
-	$(DOCKER_COMPOSE) --env-file .env.docker.example -f docker/docker-compose.yml -f docker/docker-compose.prod.yml -f docker/docker-compose.npm.yml config
+	$(DOCKER_COMPOSE) --env-file .env.docker.example -f docker/docker-compose.npm.yml config
