@@ -2,6 +2,14 @@
 
 All notable changes to clingen-link are documented here.
 
+## [5.0.6] - 2026-12-28
+
+### Changed
+
+- Adopt GeneFoundry Deploy Contract Standard v1 in `docker/docker-compose.npm.yml`: literal top-level `name: clingen-link`, `image: ${GF_IMAGE:-${CLINGEN_LINK_IMAGE}}` on both services, explicit production volume pin `${GF_DATA_VOLUME:-clingen_reference-data-clingen-9a97518362a6acda}`, and removal of the single-service internal network.
+- Update `make docker-npm-config` to render `docker/docker-compose.npm.yml` standalone.
+- Bump `gunicorn` dependency (#181) and publish the `5.0.5` fixes.
+
 ## [5.0.5] - 2026-12-23
 
 ### Fixed
