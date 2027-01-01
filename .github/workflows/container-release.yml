@@ -19,4 +19,4 @@ jobs:
       contents: write
       id-token: write
       packages: write
-    uses: berntpopp/genefoundry-router/.github/workflows/_container-release.yml@a1550ae19b7f02ececfb72db257282a96be5ef33 # genefoundry-router v0.16.6
+    uses: berntpopp/genefoundry-router/.github/workflows/_container-release.yml@5552ca993dd92a44c1c355c5d57e61543251856e # genefoundry-router v0.16.7
